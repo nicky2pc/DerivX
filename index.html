@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DerivX</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@9.5.0/lib/browser/math.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <style>
+        :root {
+            --fg: #24292e;
+            --muted: #6a737d;
+            --bg: #ffffff;
+            --canvas: #f6f8fa;
+            --border: #e1e4e8;
+            --accent: #0366d6;
+            --success: #28a745;
+            --danger: #d73a49;
+            --warning: #f9c513;
+            --shadow: 0 1px 3px rgba(27,31,36,0.12);
+            --shadow-hover: 0 2px 6px rgba(27,31,36,0.15);
+            --radius: 6px;
+            --radius-lg: 8px;
+            --code-bg: #f6f8fa;
+            --transition: all 0.2s ease;
+            --logo: invert(0);
+        }
+
+        [data-color-mode="dark"] {
+            --fg: #c9d1d9;
+            --muted: #8b949e;
+            --bg: #0d1117;
+            --canvas: #161b22;
+            --border: #30363d;
+            --accent: #58a6ff;
+            --code-bg: #161b22;
+            --shadow: 0 1px 3px rgba(27,31,36,0.2);
+            --shadow-hover: 0 2px 6px rgba(27,31,36,0.25);
+            --logo: invert(1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: var(--transition);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles - обновлено */
+        .sidebar {
+            width: 420px;
+            background-color: var(--bg);
+            border-right: 1px solid var(--border);
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .market-params, .option-form, .options-list, .strategy-templates {
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--fg);
+            display: flex;
+            align-items: center;
+        }
+
+        h2 i {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px 12px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--fg);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.2);
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 500;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        button i {
+            margin-right: 6px;
+        }
+
+        button:hover {
+            background-color: var(--accent);
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger);
+            opacity: 0.9;
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: #000;
+        }
+
+        .btn-warning:hover {
+            background-color: var(--warning);
+            opacity: 0.9;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--fg);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--canvas);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Options List - обновлено */
+        .options-list ul {
+            list-style: none;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 8px;
+        }
+
+        .option-card {
+            padding: 10px;
+            margin-bottom: 8px;
+            background-color: var(--canvas);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .option-header {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+        }
+
+        .option-info {
+            display: flex;
+            align-items: center;
+            margin-right: 8px;
+        }
+
+        .option-type {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        .option-type.call {
+            background-color: rgba(40, 167, 69, 0.15);
+            color: var(--success);
+        }
+
+        .option-type.put {
+            background-color: rgba(215, 58, 73, 0.15);
+            color: var(--danger);
+        }
+
+        .option-position {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        .option-position.long {
+            background-color: rgba(3, 102, 214, 0.15);
+            color: var(--accent);
+        }
+
+        .option-position.short {
+            background-color: rgba(215, 58, 73, 0.15);
+            color: var(--danger);
+        }
+
+        .option-details {
+            display: flex;
+            gap: 10px;
+        }
+
+        .detail-label {
+            display: none;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .option-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .option-actions button {
+            padding: 5px;
+            font-size: 0.8rem;
+        }
+
+        .option-actions i {
+            margin-right: 0;
+        }
+
+        /* Templates - обновлено */
+        .templates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 10px;
+        }
+
+        .template-btn {
+            text-align: center;
+            padding: 12px 8px;
+            background-color: var(--canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .template-btn:hover {
+            border-color: var(--accent);
+            background-color: var(--bg);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .template-btn i {
+            font-size: 18px;
+            margin-bottom: 6px;
+        }
+
+        /* Main Content - обновлено */
+        .main-content {
+            flex-grow: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-logo {
+            width: 32px;
+            height: 32px;
+            filter: var(--logo);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .theme-toggle, .language-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--fg);
+            font-size: 0.85rem;
+            min-width: 50px;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover, .language-toggle:hover {
+            background-color: var(--canvas);
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* Chart Container - обновлено */
+        .chart-container {
+            flex-grow: 1;
+            background-color: var(--bg);
+            border-radius: var(--radius);
+            padding: 12px;
+            margin-bottom: 16px;
+            position: relative;
+            height: 50vh;
+            border: 1px solid var(--border);
+        }
+
+        /* Greeks Table - обновлено */
+        .greeks-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            font-size: 0.85rem;
+        }
+
+        .greeks-table th, .greeks-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .greeks-table th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        /* Tabs - обновлено */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Responsive - обновлено */
+        @media (max-width: 1200px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                height: auto;
+            }
+            
+            .templates-grid {
+                grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                padding: 12px;
+            }
+            
+            .chart-container {
+                padding: 10px;
+                height: 40vh;
+            }
+            
+            .option-details {
+                gap: 6px;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .header-controls {
+                align-self: flex-end;
+            }
+        }
+
+        /* Tooltip - обновлено */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            margin-left: 6px;
+            color: var(--muted);
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            min-width: 220px;
+            max-width: 380px;
+            background-color: var(--canvas);
+            color: var(--fg);
+            text-align: left;
+            border-radius: var(--radius);
+            padding: 10px;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            box-shadow: var(--shadow);
+            white-space: normal;
+            word-wrap: break-word;
+        }
+
+        .tooltip .tooltiptext::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: var(--canvas) transparent transparent transparent;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .tooltip .tooltiptext {
+                bottom: auto;
+                top: 125%;
+                left: 0;
+                transform: none;
+            }
+            
+            .tooltip .tooltiptext::after {
+                top: -10px;
+                left: 10px;
+                border-color: transparent transparent var(--canvas) transparent;
+            }
+        }
+
+        /* Export buttons - обновлено */
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        /* Auto-calculate toggle - обновлено */
+        .auto-calculate {
+            display: flex;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .auto-calculate input {
+            width: auto;
+            margin-right: 8px;
+        }
+
+        .auto-calculate label {
+            display: inline;
+            margin-bottom: 0;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        /* Card styles - обновлено */
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            margin-bottom: 16px;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card .hd {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 16px;
+            background: var(--canvas);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .card .hd i {
+            margin-right: 8px;
+        }
+
+        .card .bd {
+            padding: 16px;
+        }
+
+        /* Section headers with icons - обновлено */
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .section-header i {
+            margin-right: 10px;
+            font-size: 16px;
+            color: var(--accent);
+        }
+
+        /* Auto-calculate indicator - обновлено */
+        .auto-calculate-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+            background-color: rgba(3, 102, 214, 0.15);
+            color: var(--accent);
+        }
+
+        input:disabled {
+            background-color: var(--canvas);
+            color: var(--muted);
+            cursor: not-allowed;
+        }
+
+        /* Real-time update indicator - обновлено */
+        .update-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            background-color: rgba(40, 167, 69, 0.15);
+            color: var(--success);
+            display: none;
+        }
+
+        .fade-out {
+            animation: fadeOut 1.5s forwards;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        /* Full-width buttons - обновлено */
+        .full-width-btn {
+            width: 100%;
+            margin-bottom: 10px;
+            justify-content: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Modal Styles - обновлено */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-hover);
+            padding: 20px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: var(--fg);
+        }
+
+        /* Advanced parameters - обновлено */
+        .advanced-params {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Strategy info panel - обновлено */
+        .strategy-info {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: var(--canvas);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+
+        .strategy-info h4 {
+            margin-bottom: 10px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .strategy-info ul {
+            padding-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        .strategy-info li {
+            margin-bottom: 6px;
+            position: relative;
+        }
+
+        .strategy-info li::before {
+            content: '\f111';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            font-size: 8px;
+            color: var(--muted);
+            position: absolute;
+            left: -16px;
+            top: 6px;
+        }
+
+        /* Badges - новый стиль из примера */
+        .badge {
+            border: 1px solid var(--border);
+            background: var(--canvas);
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: var(--transition);
+            line-height: 1.5;
+        }
+
+        .badge:hover {
+            background: color-mix(in oklab, var(--canvas) 90%, var(--accent) 10%);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .fa-sun{
+            margin: 0px;
+        }
+
+        .fa-moon{
+            margin: 0px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="card">
+                <div class="hd"><i class="fas fa-chart-line"></i> <span data-i18n="marketParams">Параметры рынка</span></div>
+                <div class="bd">
+                    <div class="tabs">
+                        <div class="tab active" data-tab="basic">Основные</div>
+                        <div class="tab" data-tab="advanced">Расширенные</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="basicParams">
+                        <div class="form-group">
+                            <label for="spotPrice">
+                                <span data-i18n="spotPrice">Цена актива</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext" data-i18n="spotPriceTooltip">Текущая рыночная цена базового актива</span>
+                                </div>
+                            </label>
+                            <input type="number" id="spotPrice" value="100" step="0.01" min="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="volatility">
+                                <span data-i18n="volatility">Волатильность (%)</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext" data-i18n="volatilityTooltip">Годовая волатильность актива в процентах</span>
+                                </div>
+                            </label>
+                            <input type="number" id="volatility" value="20" step="0.1" min="0.1" max="200">
+                        </div>
+                        <div class="form-group">
+                            <label for="riskFreeRate">
+                                <span data-i18n="riskFreeRate">Безрисковая ставка (%)</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext" data-i18n="riskFreeRateTooltip">Годовая ставка по безрисковым активам</span>
+                                </div>
+                            </label>
+                            <input type="number" id="riskFreeRate" value="5" step="0.1" min="0" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="timeToExpiration">
+                                <span data-i18n="timeToExpiration">Дней до экспирации</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext" data-i18n="timeToExpirationTooltip">Дней до истечения срока опциона</span>
+                                </div>
+                            </label>
+                            <input type="number" id="timeToExpiration" value="30" step="1" min="1" max="3650">
+                        </div>
+                        <div class="auto-calculate">
+                            <input type="checkbox" id="globalAutoCalculate" checked>
+                            <label for="globalAutoCalculate" data-i18n="autoCalculate">Авторасчёт премий для всей стратегии</label>
+                            <div class="tooltip">
+                                <i class="fas fa-question-circle"></i>
+                                <span class="tooltiptext" data-i18n="autoCalculateTooltip">Автоматический расчёт премий всех опционов по модели при изменении параметров рынка</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="advancedParams">
+                        <div class="form-group">
+                            <label for="dividendYield">
+                                <span>Дивидендная yield (%)</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext">Годовая дивидендная доходность актива</span>
+                                </div>
+                            </label>
+                            <input type="number" id="dividendYield" value="0" step="0.1" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="pricingModel">
+                                <span>Модель расчета</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext">Выбор модели для расчета цены опционов</span>
+                                </div>
+                            </label>
+                            <select id="pricingModel">
+                                <option value="black-scholes" selected>Black-Scholes</option>
+                                <option value="binomial">Биномиальная модель</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="steps">
+                                <span>Шагов (для биномиальной)</span>
+                                <div class="tooltip">
+                                    <i class="fas fa-question-circle"></i>
+                                    <span class="tooltiptext">Количество шагов для биномиальной модели</span>
+                                </div>
+                            </label>
+                            <input type="number" id="steps" value="100" step="1" min="10" max="1000">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="hd"><i class="fas fa-plus-circle"></i> <span data-i18n="options">Опционы</span></div>
+                <div class="bd">
+                    <button id="addOptionModalBtn" class="full-width-btn"><i class="fas fa-plus"></i> <span data-i18n="addOption">Добавить опцион</span></button>
+                    <div class="options-list">
+                        <ul id="optionsContainer">
+                            <!-- Options will be added here dynamically -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="hd"><i class="fas fa-layer-group"></i> <span data-i18n="strategyTemplates">Шаблоны стратегий</span></div>
+                <div class="bd">
+                    <div class="templates-grid">
+                        <div class="template-btn" data-strategy="longCall">
+                            <i class="fas fa-arrow-up"></i>
+                            <span data-i18n="longCall">Лонг Колл</span>
+                        </div>
+                        <div class="template-btn" data-strategy="longPut">
+                            <i class="fas fa-arrow-down"></i>
+                            <span data-i18n="longPut">Лонг Пут</span>
+                        </div>
+                        <div class="template-btn" data-strategy="shortCall">
+                            <i class="fas fa-arrow-up"></i>
+                            <span data-i18n="shortCall">Шорт Колл</span>
+                        </div>
+                        <div class="template-btn" data-strategy="shortPut">
+                            <i class="fas fa-arrow-down"></i>
+                            <span data-i18n="shortPut">Шорт Пут</span>
+                        </div>
+                        <div class="template-btn" data-strategy="straddle">
+                            <i class="fas fa-arrows-left-right"></i>
+                            <span data-i18n="straddle">Стрэддл</span>
+                        </div>
+                        <div class="template-btn" data-strategy="strangle">
+                            <i class="fas fa-arrows-left-right"></i>
+                            <span data-i18n="strangle">Стрэнгл</span>
+                        </div>
+                        <div class="template-btn" data-strategy="butterfly">
+                            <i class="fas fa-project-diagram"></i>
+                            <span>Баттерфляй</span>
+                        </div>
+                        <div class="template-btn" data-strategy="ironCondor">
+                            <i class="fas fa-hat-cowboy"></i>
+                            <span>Железный кондор</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="hd"><i class="fas fa-info-circle"></i> <span>Информация о стратегии</span></div>
+                <div class="bd">
+                    <div class="strategy-info">
+                        <h4>Текущая стратегия: <span id="currentStrategyName">-</span></h4>
+                        <div id="strategyDescription">
+                            Добавьте опционы для анализа стратегии
+                        </div>
+                        <div id="strategyStats">
+                            <div>Макс. прибыль: <span id="maxProfit">-</span></div>
+                            <div>Макс. убыток: <span id="maxLoss">-</span></div>
+                            <div>Точка безубыточности: <span id="breakEven">-</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="saveStrategy" class="btn-outline full-width-btn"><i class="fas fa-save"></i> <span>Сохранить стратегию</span></button>
+                <button id="loadStrategy" class="btn-outline full-width-btn"><i class="fas fa-folder-open"></i> <span>Загрузить стратегию</span></button>
+                <button id="exportJson" class="btn-outline full-width-btn"><i class="fas fa-file-export"></i> <span data-i18n="exportJson">Экспорт JSON</span></button>
+                <button id="exportPng" class="btn-outline full-width-btn"><i class="fas fa-image"></i> <span data-i18n="exportPng">Экспорт PNG</span></button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <header>
+                <div class="app-title">
+                    <img src="logo.svg" alt="DerivX Logo" class="app-logo">
+                    <h1 data-i18n="appTitle">DerivX</h1>
+                </div>
+                <div class="header-controls">
+                    <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                    <button class="language-toggle" id="languageToggle">EN</button>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="hd">
+                    <i class="fas fa-chart-area"></i> <span data-i18n="payoffChart">График прибыли/убытков (PNL)</span>
+                    <div class="update-indicator" id="updateIndicator" data-i18n="updated">Обновлено</div>
+                </div>
+                <div class="bd">
+                    <div class="chart-container">
+                        <canvas id="payoffChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="hd"><i class="fas fa-calculator"></i> <span data-i18n="greeks">Греки</span></div>
+                <div class="bd">
+                    <table class="greeks-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="option">Опцион</th>
+                                <th>Delta</th>
+                                <th>Gamma</th>
+                                <th>Theta</th>
+                                <th>Vega</th>
+                                <th>Rho</th>
+                            </tr>
+                        </thead>
+                        <tbody id="greeksTableBody">
+                            <!-- Greeks data will be added here dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Option -->
+    <div class="modal-overlay" id="optionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle" data-i18n="addOption">Добавить опцион</h3>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="optionType" data-i18n="optionType">Тип опциона</label>
+                <select id="optionType">
+                    <option value="call" data-i18n="call">Колл</option>
+                    <option value="put" data-i18n="put">Пут</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="position" data-i18n="position">Позиция</label>
+                <select id="position">
+                    <option value="long" data-i18n="long">Лонг</option>
+                    <option value="short" data-i18n="short">Шорт</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="strike" data-i18n="strikePrice">Цена страйк</label>
+                <input type="number" id="strike" value="100" step="0.01" min="0.01">
+            </div>
+            <div class="form-group">
+                <label for="premium">
+                    <span data-i18n="premium">Премия</span>
+                    <span class="auto-calculate-indicator" id="autoCalculateIndicator">
+                        <i class="fas fa-calculator"></i> <span data-i18n="autoCalculate">Авторасчёт</span>
+                    </span>
+                </label>
+                <input type="number" id="premium" value="2.5" step="0.01">
+            </div>
+            <div class="form-group">
+                <label for="quantity">
+                    <span>Количество контрактов</span>
+                </label>
+                <input type="number" id="quantity" value="1" step="1" min="1">
+            </div>
+            <div class="button-group">
+                <button id="addOptionBtn" class="full-width-btn"><i class="fas fa-plus"></i> <span data-i18n="addOption">Добавить опцион</span></button>
+                <div class="button-row" style="display: none;" id="editButtons">
+                    <button id="updateOptionBtn" class="btn-warning full-width-btn"><i class="fas fa-sync"></i> <span data-i18n="update">Обновить опцион</span></button>
+                    <button id="cancelEditBtn" class="btn-outline btn-sm full-width-btn" data-i18n="cancel">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Save/Load Strategy -->
+    <div class="modal-overlay" id="strategyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="strategyModalTitle">Сохранение стратегии</h3>
+                <button class="close-modal" id="closeStrategyModal">&times;</button>
+            </div>
+            <div id="saveStrategyContent">
+                <div class="form-group">
+                    <label for="strategyName">Название стратегии</label>
+                    <input type="text" id="strategyName" placeholder="Введите название">
+                </div>
+                <button id="confirmSave" class="full-width-btn"><i class="fas fa-save"></i> Сохранить</button>
+            </div>
+            <div id="loadStrategyContent" style="display: none;">
+                <div class="form-group">
+                    <label for="savedStrategies">Выберите стратегию</label>
+                    <select id="savedStrategies">
+                        <option value="">-- Выберите --</option>
+                    </select>
+                </div>
+                <button id="confirmLoad" class="full-width-btn"><i class="fas fa-folder-open"></i> Загрузить</button>
+                <button id="deleteStrategy" class="btn-danger full-width-btn"><i class="fas fa-trash"></i> Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Локализация
+        const translations = {
+            'ru': {
+                'marketParams': 'Параметры рынка',
+                'spotPrice': 'Цена актива',
+                'volatility': 'Волатильность (%)',
+                'riskFreeRate': 'Безрисковая ставка (%)',
+                'timeToExpiration': 'Дней до экспирации',
+                'addOption': 'Добавить опцион',
+                'optionType': 'Тип опциона',
+                'call': 'Колл',
+                'put': 'Пут',
+                'position': 'Позиция',
+                'long': 'Лонг',
+                'short': 'Шорт',
+                'strikePrice': 'Цена страйк',
+                'premium': 'Премия',
+                'autoCalculate': 'Авторасчёт',
+                'optionsList': 'Список опционов',
+                'strategyTemplates': 'Шаблоны стратегий',
+                'longCall': 'Лонг Колл',
+                'longPut': 'Лонг Пут',
+                'shortCall': 'Шорт Колл',
+                'shortPut': 'Шорт Пут',
+                'straddle': 'Стрэддл',
+                'strangle': 'Стрэнгл',
+                'exportJson': 'Экспорт JSON',
+                'exportPng': 'Экспорт PNG',
+                'appTitle': 'DerivX',
+                'greeks': 'Греки',
+                'option': 'Опцион',
+                'delete': 'Удалить',
+                'edit': 'Правка',
+                'payoffChart': 'График прибыли/убытков (PNL)',
+                'calculate': 'Рассчитать',
+                'update': 'Обновить',
+                'cancel': 'Отмена',
+                'underlyingPrice': 'Цена базового актива',
+                'profitLoss': 'Прибыль/убыток',
+                'totalPayoff': 'Общий PNL',
+                'updated': 'Обновлено',
+                'noOptions': 'Нет добавленных опционов',
+                'noGreeksData': 'Нет данных для отображения',
+                'spotPriceTooltip': 'Текущая рыночная цена базового актива (например, акции или индекса)',
+                'volatilityTooltip': 'Годовая изменчивость цены актива в процентах',
+                'riskFreeRateTooltip': 'Годовая процентная ставка по безрисковым активам',
+                'timeToExpirationTooltip': 'Количество дней до истечения срока действия опциона',
+                'autoCalculateTooltip': 'Автоматический расчёт премии по выбранной модели',
+                'options': 'Опционы'
+            },
+            'en': {
+                'marketParams': 'Market Parameters',
+                'spotPrice': 'Spot Price',
+                'volatility': 'Volatility (%)',
+                'riskFreeRate': 'Risk-Free Rate (%)',
+                'timeToExpiration': 'Days to Expiration',
+                'addOption': 'Add Option',
+                'optionType': 'Option Type',
+                'call': 'Call',
+                'put': 'Put',
+                'position': 'Position',
+                'long': 'Long',
+                'short': 'Short',
+                'strikePrice': 'Strike Price',
+                'premium': 'Premium',
+                'autoCalculate': 'Auto Calculate',
+                'optionsList': 'Options List',
+                'strategyTemplates': 'Strategy Templates',
+                'longCall': 'Long Call',
+                'longPut': 'Long Put',
+                'shortCall': 'Short Call',
+                'shortPut': 'Short Put',
+                'straddle': 'Straddle',
+                'strangle': 'Strangle',
+                'exportJson': 'Export JSON',
+                'exportPng': 'Export PNG',
+                'appTitle': 'DerivX',
+                'greeks': 'Greeks',
+                'option': 'Option',
+                'delete': 'Delete',
+                'edit': 'Edit',
+                'payoffChart': 'Profit/Loss Chart (PNL)',
+                'calculate': 'Calculate',
+                'update': 'Update',
+                'cancel': 'Cancel',
+                'underlyingPrice': 'Underlying Price',
+                'profitLoss': 'Profit/Loss',
+                'totalPayoff': 'Total PNL',
+                'updated': 'Updated',
+                'noOptions': 'No options added',
+                'noGreeksData': 'No data to display',
+                'spotPriceTooltip': 'Current market price of the underlying asset',
+                'volatilityTooltip': 'Annual volatility of the asset price in percent',
+                'riskFreeRateTooltip': 'Annual interest rate on risk-free assets',
+                'timeToExpirationTooltip': 'Number of days until the option expiration',
+                'autoCalculateTooltip': 'Automatic calculation of the premium using selected model',
+                'options': 'Options'
+            }
+        };
+
+        // Состояние приложения
+        const state = {
+            options: [],
+            currentLanguage: 'ru',
+            currentTheme: 'light',
+            chart: null,
+            chartColors: [],
+            editingOptionId: null,
+            savedStrategies: {}
+        };
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            // Загрузка сохраненных настроек
+            loadPreferences();
+            
+            // Инициализация графика
+            initChart();
+            
+            // Инициализация обработчиков событий
+            initEventListeners();
+            
+            // Обновление интерфейса
+            updateUI();
+            
+            // Обновление темы графика
+            updateChartTheme();
+            
+            // Первоначальный расчет
+            calculatePremiums();
+            
+            // Загрузка сохраненных стратегий
+            loadSavedStrategies();
+        });
+
+        // Загрузка предпочтений из localStorage
+        function loadPreferences() {
+            const savedLanguage = localStorage.getItem('language');
+            const savedTheme = localStorage.getItem('theme');
+            
+            if (savedLanguage) {
+                state.currentLanguage = savedLanguage;
+            } else {
+                // Определяем язык браузера
+                const browserLang = navigator.language.split('-')[0];
+                state.currentLanguage = ['ru', 'en'].includes(browserLang) ? browserLang : 'ru';
+            }
+            
+            if (savedTheme) {
+                state.currentTheme = savedTheme;
+                document.documentElement.setAttribute('data-color-mode', savedTheme);
+            }
+            
+            // Обновляем кнопки переключения
+            updateToggleButtons();
+        }
+
+        // Обновление кнопки переключения темы
+        function updateToggleButtons() {
+            const themeToggle = document.getElementById('themeToggle');
+            const languageToggle = document.getElementById('languageToggle');
+            
+            themeToggle.innerHTML = state.currentTheme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            languageToggle.textContent = state.currentLanguage === 'ru' ? 'EN' : 'RU';
+        }
+
+        // Инициализация обработчиков событий
+        function initEventListeners() {
+            // Открытие модала для добавления
+            document.getElementById('addOptionModalBtn').addEventListener('click', openAddModal);
+            
+            // Закрытие модала
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('optionModal').addEventListener('click', function(e) {
+                if (e.target === this) closeModal();
+            });
+            
+            // Добавление опциона
+            document.getElementById('addOptionBtn').addEventListener('click', addOption);
+            
+            // Обновление опциона
+            document.getElementById('updateOptionBtn').addEventListener('click', updateOption);
+            
+            // Отмена редактирования
+            document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
+            
+            // Переключение темы
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            // Переключение языка
+            document.getElementById('languageToggle').addEventListener('click', toggleLanguage);
+            
+            // Шаблоны стратегий
+            document.querySelectorAll('.template-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    applyStrategyTemplate(this.dataset.strategy);
+                });
+            });
+            
+            // Экспорт
+            document.getElementById('exportJson').addEventListener('click', exportToJson);
+            document.getElementById('exportPng').addEventListener('click', exportToPng);
+            
+            // Сохранение/загрузка стратегий
+            document.getElementById('saveStrategy').addEventListener('click', openSaveModal);
+            document.getElementById('loadStrategy').addEventListener('click', openLoadModal);
+            document.getElementById('closeStrategyModal').addEventListener('click', closeStrategyModal);
+            document.getElementById('confirmSave').addEventListener('click', saveStrategy);
+            document.getElementById('confirmLoad').addEventListener('click', loadStrategy);
+            document.getElementById('deleteStrategy').addEventListener('click', deleteStrategy);
+            
+            // Вкладки
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    switchTab(this.dataset.tab);
+                });
+            });
+            
+            // Глобальный авторасчет премий при изменении параметров
+            document.getElementById('globalAutoCalculate').addEventListener('change', toggleGlobalAutoCalculate);
+            
+            // Слушатели изменений для реального времени
+            const realTimeInputs = [
+                'spotPrice', 'volatility', 'riskFreeRate', 'timeToExpiration',
+                'optionType', 'position', 'strike', 'dividendYield', 'pricingModel', 'steps'
+            ];
+            
+            realTimeInputs.forEach(id => {
+                const elem = document.getElementById(id);
+                if (elem) {
+                    elem.addEventListener('input', function() {
+                        validateNumberInput(this);
+                        calculatePremiums();
+                        updateChart();
+                        calculateGreeks();
+                        updateStrategyInfo();
+                        showUpdateIndicator();
+                    });
+                }
+            });
+            
+            // Для премии - только если авторасчет отключен
+            document.getElementById('premium').addEventListener('input', function() {
+                if (!document.getElementById('globalAutoCalculate').checked) {
+                    validateNumberInput(this);
+                    updateChart();
+                    calculateGreeks();
+                    updateStrategyInfo();
+                    showUpdateIndicator();
+                }
+            });
+        }
+
+        // Валидация числовых полей
+        function validateNumberInput(input) {
+            const min = parseFloat(input.min) || 0;
+            const max = parseFloat(input.max) || Infinity;
+            let value = parseFloat(input.value);
+            
+            if (isNaN(value)) {
+                input.value = min;
+            } else if (value < min) {
+                input.value = min;
+            } else if (value > max) {
+                input.value = max;
+            }
+        }
+
+        // Переключение вкладок
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}Params`).classList.add('active');
+        }
+
+        // Открытие модала для добавления
+        function openAddModal() {
+            state.editingOptionId = null;
+            document.getElementById('modalTitle').textContent = translations[state.currentLanguage].addOption;
+            document.getElementById('addOptionBtn').style.display = 'block';
+            document.getElementById('editButtons').style.display = 'none';
+            
+            // Сбрасываем форму
+            document.getElementById('optionType').value = 'call';
+            document.getElementById('position').value = 'long';
+            document.getElementById('strike').value = document.getElementById('spotPrice').value;
+            document.getElementById('quantity').value = 1;
+            toggleModalAutoCalculate();
+            calculatePremiums();
+            
+            showModal();
+        }
+
+        // Открытие модала для редактирования
+        function editOption(id) {
+            const option = state.options.find(opt => opt.id === id);
+            if (!option) return;
+            
+            state.editingOptionId = id;
+            document.getElementById('modalTitle').textContent = translations[state.currentLanguage].edit;
+            document.getElementById('addOptionBtn').style.display = 'none';
+            document.getElementById('editButtons').style.display = 'flex';
+            
+            // Заполняем форму
+            document.getElementById('optionType').value = option.type;
+            document.getElementById('position').value = option.position;
+            document.getElementById('strike').value = option.strike.toFixed(2);
+            document.getElementById('premium').value = option.premium.toFixed(2);
+            document.getElementById('quantity').value = option.quantity || 1;
+            toggleModalAutoCalculate();
+            
+            showModal();
+        }
+
+        // Показать модал
+        function showModal() {
+            document.getElementById('optionModal').style.display = 'flex';
+        }
+
+        // Закрыть модал
+        function closeModal() {
+            document.getElementById('optionModal').style.display = 'none';
+            cancelEdit();
+        }
+
+        // Показать индикатор обновления
+        function showUpdateIndicator() {
+            const indicator = document.getElementById('updateIndicator');
+            indicator.style.display = 'block';
+            indicator.classList.remove('fade-out');
+            void indicator.offsetWidth; // Trigger reflow
+            indicator.classList.add('fade-out');
+            
+            // Скрыть после анимации
+            setTimeout(() => {
+                indicator.style.display = 'none';
+                indicator.classList.remove('fade-out');
+            }, 1500);
+        }
+
+        // Добавление опциона
+        function addOption() {
+            const type = document.getElementById('optionType').value;
+            const position = document.getElementById('position').value;
+            const strike = parseFloat(document.getElementById('strike').value);
+            let premium = parseFloat(document.getElementById('premium').value);
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            
+            // Авторасчет премии, если включено глобально
+            if (document.getElementById('globalAutoCalculate').checked || isNaN(premium)) {
+                premium = calculateOptionPrice(
+                    type === 'call' ? 'C' : 'P',
+                    parseFloat(document.getElementById('spotPrice').value),
+                    strike,
+                    parseFloat(document.getElementById('timeToExpiration').value) / 365,
+                    parseFloat(document.getElementById('volatility').value) / 100,
+                    parseFloat(document.getElementById('riskFreeRate').value) / 100,
+                    parseFloat(document.getElementById('dividendYield').value) / 100
+                );
+            }
+            
+            const option = {
+                id: Date.now(),
+                type,
+                position,
+                strike,
+                premium,
+                quantity
+            };
+            
+            state.options.push(option);
+            updateOptionsList();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+            closeModal();
+        }
+
+        // Обновление опциона
+        function updateOption() {
+            const type = document.getElementById('optionType').value;
+            const position = document.getElementById('position').value;
+            const strike = parseFloat(document.getElementById('strike').value);
+            let premium = parseFloat(document.getElementById('premium').value);
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            
+            // Авторасчет премии, если включено глобально
+            if (document.getElementById('globalAutoCalculate').checked || isNaN(premium)) {
+                premium = calculateOptionPrice(
+                    type === 'call' ? 'C' : 'P',
+                    parseFloat(document.getElementById('spotPrice').value),
+                    strike,
+                    parseFloat(document.getElementById('timeToExpiration').value) / 365,
+                    parseFloat(document.getElementById('volatility').value) / 100,
+                    parseFloat(document.getElementById('riskFreeRate').value) / 100,
+                    parseFloat(document.getElementById('dividendYield').value) / 100
+                );
+            }
+            
+            // Находим и обновляем опцион
+            const index = state.options.findIndex(opt => opt.id === state.editingOptionId);
+            if (index !== -1) {
+                state.options[index] = {
+                    id: state.editingOptionId,
+                    type,
+                    position,
+                    strike,
+                    premium,
+                    quantity
+                };
+            }
+            
+            // Выходим из режима редактирования
+            cancelEdit();
+            
+            // Обновляем интерфейс
+            updateOptionsList();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+            closeModal();
+        }
+
+        // Отмена редактирования
+        function cancelEdit() {
+            state.editingOptionId = null;
+        }
+
+        // Удаление опциона
+        function removeOption(id) {
+            state.options = state.options.filter(opt => opt.id !== id);
+            
+            // Если удаляем редактируемый опцион, отменяем редактирование
+            if (state.editingOptionId === id) {
+                cancelEdit();
+            }
+            
+            updateOptionsList();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+        }
+
+        // Обновление списка опционов
+        function updateOptionsList() {
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            if (state.options.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 15px; color: var(--muted);">' + translations[state.currentLanguage].noOptions + '</div>';
+                return;
+            }
+            
+            state.options.forEach(option => {
+                const li = document.createElement('li');
+                
+                const optionCard = document.createElement('div');
+                optionCard.className = 'option-card';
+                
+                const optionHeader = document.createElement('div');
+                optionHeader.className = 'option-header';
+                
+                const optionInfo = document.createElement('div');
+                optionInfo.className = 'option-info';
+                optionInfo.innerHTML = `
+                    <span class="option-type ${option.type}">${translations[state.currentLanguage][option.type].toUpperCase()}</span>
+                    <span class="option-position ${option.position}">${translations[state.currentLanguage][option.position].toUpperCase()}</span>
+                `;
+                
+                const optionDetails = document.createElement('div');
+                optionDetails.className = 'option-details';
+                optionDetails.innerHTML = `
+                    <span class="detail-value">${option.strike.toFixed(2)}</span>
+                    <span class="detail-value">${option.premium.toFixed(2)}</span>
+                    <span class="detail-value">x${option.quantity}</span>
+                `;
+                
+                const optionActions = document.createElement('div');
+                optionActions.className = 'option-actions';
+                optionActions.innerHTML = `
+                    <button class="btn-outline btn-sm" onclick="editOption(${option.id})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-danger btn-sm" onclick="removeOption(${option.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                
+                optionHeader.appendChild(optionInfo);
+                optionHeader.appendChild(optionDetails);
+                optionCard.appendChild(optionHeader);
+                optionCard.appendChild(optionActions);
+                
+                li.appendChild(optionCard);
+                container.appendChild(li);
+            });
+        }
+
+        // Инициализация графика
+        function initChart() {
+            const ctx = document.getElementById('payoffChart').getContext('2d');
+            
+            // Определяем цвета для светлой и темной тем
+            const gridColor = state.currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+            const textColor = state.currentTheme === 'dark' ? '#c9d1d9' : '#24292e';
+            
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: translations[state.currentLanguage].underlyingPrice,
+                                color: textColor
+                            },
+                            grid: {
+                                color: gridColor
+                            },
+                            ticks: {
+                                color: textColor
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: translations[state.currentLanguage].profitLoss,
+                                color: textColor
+                            },
+                            grid: {
+                                color: gridColor
+                            },
+                            ticks: {
+                                color: textColor
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: textColor,
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: state.currentTheme === 'dark' ? '#161b22' : '#ffffff',
+                            titleColor: textColor,
+                            bodyColor: textColor,
+                            borderColor: gridColor,
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    },
+                    elements: {
+                        line: {
+                            tension: 0.2
+                        }
+                    }
+                }
+            });
+        }
+
+        // Обновление графика
+        function updateChart() {
+            if (!state.chart) return;
+            
+            const spotPrice = parseFloat(document.getElementById('spotPrice').value);
+            const minPrice = Math.max(0, spotPrice * 0.5);
+            const maxPrice = spotPrice * 1.5;
+            const step = (maxPrice - minPrice) / 100;
+            
+            // Генерируем данные для оси X
+            const labels = [];
+            for (let price = minPrice; price <= maxPrice; price += step) {
+                labels.push(price.toFixed(2));
+            }
+            
+            // Определяем цвета для светлой и темной тем
+            const textColor = state.currentTheme === 'dark' ? '#c9d1d9' : '#24292e';
+            const gridColor = state.currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+            
+            // Обновляем настройки цветов графика
+            state.chart.options.scales.x.ticks.color = textColor;
+            state.chart.options.scales.y.ticks.color = textColor;
+            state.chart.options.scales.x.grid.color = gridColor;
+            state.chart.options.scales.y.grid.color = gridColor;
+            state.chart.options.scales.x.title.color = textColor;
+            state.chart.options.scales.y.title.color = textColor;
+            state.chart.options.plugins.legend.labels.color = textColor;
+            state.chart.options.plugins.tooltip.backgroundColor = state.currentTheme === 'dark' ? '#161b22' : '#ffffff';
+            state.chart.options.plugins.tooltip.titleColor = textColor;
+            state.chart.options.plugins.tooltip.bodyColor = textColor;
+            
+            // Рассчитываем payoff для каждого опциона
+            const datasets = [];
+            state.options.forEach((option, index) => {
+                const data = [];
+                const color = getColorForIndex(index);
+                
+                labels.forEach(priceStr => {
+                    const price = parseFloat(priceStr);
+                    let payoff = 0;
+                    
+                    if (option.type === 'call') {
+                        if (option.position === 'long') {
+                            payoff = (Math.max(price - option.strike, 0) - option.premium) * option.quantity;
+                        } else {
+                            payoff = (option.premium - Math.max(price - option.strike, 0)) * option.quantity;
+                        }
+                    } else {
+                        if (option.position === 'long') {
+                            payoff = (Math.max(option.strike - price, 0) - option.premium) * option.quantity;
+                        } else {
+                            payoff = (option.premium - Math.max(option.strike - price, 0)) * option.quantity;
+                        }
+                    }
+                    
+                    data.push(payoff);
+                });
+                
+                datasets.push({
+                    label: `${translations[state.currentLanguage][option.position]} ${translations[state.currentLanguage][option.type]} @ ${option.strike.toFixed(2)} x${option.quantity}`,
+                    data: data,
+                    borderColor: color,
+                    backgroundColor: color + '20',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false
+                });
+            });
+            
+            // Рассчитываем общий payoff стратегии
+            if (state.options.length > 0) {
+                const totalData = [];
+                
+                labels.forEach((priceStr, i) => {
+                    let total = 0;
+                    datasets.forEach(dataset => {
+                        total += dataset.data[i];
+                    });
+                    totalData.push(total);
+                });
+                
+                // Используем контрастный цвет для общей линии
+                const totalColor = state.currentTheme === 'dark' ? '#ffa657' : '#cf222e';
+                
+                datasets.push({
+                    label: translations[state.currentLanguage].totalPayoff,
+                    data: totalData,
+                    borderColor: totalColor,
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+            
+            // Обновляем данные графика
+            state.chart.data.labels = labels;
+            state.chart.data.datasets = datasets;
+            state.chart.update();
+        }
+
+        // Получение цвета для графика по индексу
+        function getColorForIndex(index) {
+            const colors = [
+                '#58a6ff', '#3fb950', '#f0883e', '#db61a2', 
+                '#bc8cff', '#ff7b72', '#ffa657', '#d29922', '#39c5cf'
+            ];
+            return colors[index % colors.length];
+        }
+
+        // Расчет цены опциона по выбранной модели
+        function calculateOptionPrice(type, S, K, T, sigma, r, q = 0) {
+            const model = document.getElementById('pricingModel').value;
+            
+            if (T <= 0) {
+                // Если время истекло, возвращаем внутреннюю стоимость
+                if (type === 'C') return Math.max(S - K, 0);
+                else return Math.max(K - S, 0);
+            }
+            
+            if (model === 'binomial') {
+                return binomialOptionPrice(type, S, K, T, sigma, r, q);
+            } else {
+                // По умолчанию Black-Scholes
+                return calculateBlackScholes(type, S, K, T, sigma, r, q);
+            }
+        }
+
+        // Модель Black-Scholes
+        function calculateBlackScholes(type, S, K, T, sigma, r, q = 0) {
+            const d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T) / (sigma * Math.sqrt(T));
+            const d2 = d1 - sigma * Math.sqrt(T);
+            
+            if (type === 'C') {
+                return S * Math.exp(-q * T) * standardNormalCDF(d1) - K * Math.exp(-r * T) * standardNormalCDF(d2);
+            } else {
+                return K * Math.exp(-r * T) * standardNormalCDF(-d2) - S * Math.exp(-q * T) * standardNormalCDF(-d1);
+            }
+        }
+
+        // Биномиальная модель
+        function binomialOptionPrice(type, S, K, T, sigma, r, q = 0, n = 100) {
+            const dt = T / n;
+            const u = Math.exp(sigma * Math.sqrt(dt));
+            const d = 1 / u;
+            const p = (Math.exp((r - q) * dt) - d) / (u - d);
+            
+            // Создаем дерево цен
+            let prices = [];
+            for (let i = 0; i <= n; i++) {
+                prices[i] = S * Math.pow(u, n - i) * Math.pow(d, i);
+            }
+            
+            // Вычисляем payoff на экспирации
+            let values = [];
+            for (let i = 0; i <= n; i++) {
+                if (type === 'C') {
+                    values[i] = Math.max(prices[i] - K, 0);
+                } else {
+                    values[i] = Math.max(K - prices[i], 0);
+                }
+            }
+            
+            // Обратный проход по дереву
+            for (let j = n - 1; j >= 0; j--) {
+                for (let i = 0; i <= j; i++) {
+                    values[i] = Math.exp(-r * dt) * (p * values[i] + (1 - p) * values[i + 1]);
+                }
+            }
+            
+            return values[0];
+        }
+
+        // Стандартное нормальное распределение (CDF)
+        function standardNormalCDF(x) {
+            const t = 1 / (1 + 0.2316419 * Math.abs(x));
+            const d = 0.3989423 * Math.exp(-x * x / 2);
+            let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+            
+            if (x > 0) p = 1 - p;
+            return p;
+        }
+
+        // Расчет греков
+        function calculateGreeks() {
+            const tableBody = document.getElementById('greeksTableBody');
+            tableBody.innerHTML = '';
+            
+            const S = parseFloat(document.getElementById('spotPrice').value);
+            const T = parseFloat(document.getElementById('timeToExpiration').value) / 365;
+            const sigma = parseFloat(document.getElementById('volatility').value) / 100;
+            const r = parseFloat(document.getElementById('riskFreeRate').value) / 100;
+            const q = parseFloat(document.getElementById('dividendYield').value) / 100;
+            
+            if (state.options.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell(0);
+                cell.colSpan = 6;
+                cell.textContent = translations[state.currentLanguage].noGreeksData;
+                cell.style.textAlign = 'center';
+                cell.style.color = 'var(--muted)';
+                cell.style.padding = '20px';
+                return;
+            }
+            
+            state.options.forEach(option => {
+                const K = option.strike;
+                const type = option.type === 'call' ? 'C' : 'P';
+                
+                if (T <= 0) {
+                    // Если время истекло, греки не рассчитываем
+                    const row = tableBody.insertRow();
+                    row.insertCell(0).textContent = `${translations[state.currentLanguage][option.position]} ${translations[state.currentLanguage][option.type]} @ ${K.toFixed(2)}`;
+                    row.insertCell(1).textContent = 'N/A';
+                    row.insertCell(2).textContent = 'N/A';
+                    row.insertCell(3).textContent = 'N/A';
+                    row.insertCell(4).textContent = 'N/A';
+                    row.insertCell(5).textContent = 'N/A';
+                    return;
+                }
+                
+                const d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T) / (sigma * Math.sqrt(T));
+                const d2 = d1 - sigma * Math.sqrt(T);
+                
+                // Расчет дельты
+                let delta = 0;
+                if (type === 'C') {
+                    delta = Math.exp(-q * T) * standardNormalCDF(d1);
+                } else {
+                    delta = Math.exp(-q * T) * (standardNormalCDF(d1) - 1);
+                }
+                
+                // Расчет гаммы (одинакова для call и put)
+                let gamma = Math.exp(-q * T) * standardNormalPDF(d1) / (S * sigma * Math.sqrt(T));
+                
+                // Расчет теты
+                let theta = 0;
+                if (type === 'C') {
+                    theta = - (S * Math.exp(-q * T) * standardNormalPDF(d1) * sigma) / (2 * Math.sqrt(T)) 
+                            - r * K * Math.exp(-r * T) * standardNormalCDF(d2)
+                            + q * S * Math.exp(-q * T) * standardNormalCDF(d1);
+                } else {
+                    theta = - (S * Math.exp(-q * T) * standardNormalPDF(d1) * sigma) / (2 * Math.sqrt(T)) 
+                            + r * K * Math.exp(-r * T) * standardNormalCDF(-d2)
+                            - q * S * Math.exp(-q * T) * standardNormalCDF(-d1);
+                }
+                theta = theta / 365; // Перевод в дневное значение
+                
+                // Расчет веги
+                let vega = S * Math.exp(-q * T) * standardNormalPDF(d1) * Math.sqrt(T) / 100;
+                
+                // Расчет ро
+                let rho = 0;
+                if (type === 'C') {
+                    rho = K * T * Math.exp(-r * T) * standardNormalCDF(d2) / 100;
+                } else {
+                    rho = -K * T * Math.exp(-r * T) * standardNormalCDF(-d2) / 100;
+                }
+                
+                // Учет позиции (лонг/шорт) - все греки инвертируются для шорта
+                if (option.position === 'short') {
+                    delta = -delta;
+                    gamma = -gamma;
+                    theta = -theta;
+                    vega = -vega;
+                    rho = -rho;
+                }
+                
+                // Учет количества контрактов
+                delta *= option.quantity;
+                gamma *= option.quantity;
+                theta *= option.quantity;
+                vega *= option.quantity;
+                rho *= option.quantity;
+                
+                const row = tableBody.insertRow();
+                row.insertCell(0).textContent = `${translations[state.currentLanguage][option.position]} ${translations[state.currentLanguage][option.type]} @ ${K.toFixed(2)} x${option.quantity}`;
+                row.insertCell(1).textContent = delta.toFixed(4);
+                row.insertCell(2).textContent = gamma.toFixed(4);
+                row.insertCell(3).textContent = theta.toFixed(4);
+                row.insertCell(4).textContent = vega.toFixed(4);
+                row.insertCell(5).textContent = rho.toFixed(4);
+            });
+        }
+
+        // Стандартное нормальное распределение (PDF)
+        function standardNormalPDF(x) {
+            return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+        }
+
+        // Авторасчет премий (глобальный)
+        function calculatePremiums() {
+            const globalAuto = document.getElementById('globalAutoCalculate').checked;
+            
+            if (globalAuto) {
+                const S = parseFloat(document.getElementById('spotPrice').value);
+                const T = parseFloat(document.getElementById('timeToExpiration').value) / 365;
+                const sigma = parseFloat(document.getElementById('volatility').value) / 100;
+                const r = parseFloat(document.getElementById('riskFreeRate').value) / 100;
+                const q = parseFloat(document.getElementById('dividendYield').value) / 100;
+                
+                state.options.forEach(option => {
+                    const type = option.type === 'call' ? 'C' : 'P';
+                    option.premium = calculateOptionPrice(type, S, option.strike, T, sigma, r, q);
+                });
+                
+                // Обновляем модал, если открыт
+                const premiumInput = document.getElementById('premium');
+                if (premiumInput && state.editingOptionId === null) { // Для добавления нового
+                    const type = document.getElementById('optionType').value;
+                    const strike = parseFloat(document.getElementById('strike').value);
+                    premiumInput.value = calculateOptionPrice(
+                        type === 'call' ? 'C' : 'P',
+                        S, strike, T, sigma, r, q
+                    ).toFixed(2);
+                } else if (premiumInput && state.editingOptionId !== null) {
+                    const option = state.options.find(opt => opt.id === state.editingOptionId);
+                    if (option) {
+                        premiumInput.value = option.premium.toFixed(2);
+                    }
+                }
+                
+                updateOptionsList();
+            }
+        }
+
+        // Переключение глобального авторасчета
+        function toggleGlobalAutoCalculate() {
+            const globalAuto = document.getElementById('globalAutoCalculate').checked;
+            calculatePremiums();
+            toggleModalAutoCalculate();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+        }
+
+        // Переключение состояния премии в модале
+        function toggleModalAutoCalculate() {
+            const globalAuto = document.getElementById('globalAutoCalculate').checked;
+            const premiumInput = document.getElementById('premium');
+            const indicator = document.getElementById('autoCalculateIndicator');
+            
+            if (globalAuto) {
+                premiumInput.disabled = true;
+                premiumInput.style.opacity = '0.7';
+                indicator.style.display = 'inline-flex';
+            } else {
+                premiumInput.disabled = false;
+                premiumInput.style.opacity = '1';
+                indicator.style.display = 'none';
+            }
+        }
+
+        // Применение шаблона стратегии
+        function applyStrategyTemplate(strategy) {
+            const spotPrice = parseFloat(document.getElementById('spotPrice').value);
+            const T = 30 / 365;
+            const sigma = 0.2;
+            const r = 0.05;
+            const q = parseFloat(document.getElementById('dividendYield').value) / 100;
+            
+            // Очищаем текущие опционы
+            state.options = [];
+            
+            switch (strategy) {
+                case 'longCall':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'longPut':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'put',
+                        position: 'long',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'shortCall':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'call',
+                        position: 'short',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'shortPut':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'put',
+                        position: 'short',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'straddle':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 1,
+                        type: 'put',
+                        position: 'long',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'strangle':
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice * 1.1,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice * 1.1, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 1,
+                        type: 'put',
+                        position: 'long',
+                        strike: spotPrice * 0.9,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice * 0.9, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'butterfly':
+                    // Баттерфляй с использованием call опционов
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice * 0.9,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice * 0.9, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 1,
+                        type: 'call',
+                        position: 'short',
+                        strike: spotPrice,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice, T, sigma, r, q),
+                        quantity: 2
+                    });
+                    state.options.push({
+                        id: Date.now() + 2,
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice * 1.1,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice * 1.1, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+                    
+                case 'ironCondor':
+                    // Железный кондор
+                    state.options.push({
+                        id: Date.now(),
+                        type: 'put',
+                        position: 'long',
+                        strike: spotPrice * 0.85,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice * 0.85, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 1,
+                        type: 'put',
+                        position: 'short',
+                        strike: spotPrice * 0.9,
+                        premium: calculateOptionPrice('P', spotPrice, spotPrice * 0.9, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 2,
+                        type: 'call',
+                        position: 'short',
+                        strike: spotPrice * 1.1,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice * 1.1, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    state.options.push({
+                        id: Date.now() + 3,
+                        type: 'call',
+                        position: 'long',
+                        strike: spotPrice * 1.15,
+                        premium: calculateOptionPrice('C', spotPrice, spotPrice * 1.15, T, sigma, r, q),
+                        quantity: 1
+                    });
+                    break;
+            }
+            
+            updateOptionsList();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+        }
+
+        // Обновление информации о стратегии
+        function updateStrategyInfo() {
+            const strategyName = document.getElementById('currentStrategyName');
+            const strategyDescription = document.getElementById('strategyDescription');
+            const maxProfit = document.getElementById('maxProfit');
+            const maxLoss = document.getElementById('maxLoss');
+            const breakEven = document.getElementById('breakEven');
+            
+            if (state.options.length === 0) {
+                strategyName.textContent = '-';
+                strategyDescription.innerHTML = 'Добавьте опционы для анализа стратегии';
+                maxProfit.textContent = '-';
+                maxLoss.textContent = '-';
+                breakEven.textContent = '-';
+                return;
+            }
+            
+            // Простой анализ стратегии
+            if (state.options.length === 1) {
+                const option = state.options[0];
+                strategyName.textContent = `${translations[state.currentLanguage][option.position]} ${translations[state.currentLanguage][option.type]}`;
+                
+                if (option.type === 'call') {
+                    if (option.position === 'long') {
+                        strategyDescription.innerHTML = '<p>Покупка call опциона. Стратегия для растущего рынка.</p><ul><li>Неограниченная потенциальная прибыль</li><li>Ограниченный риск (максимальный убыток - уплаченная премия)</li></ul>';
+                        maxProfit.textContent = 'Неограниченная';
+                        maxLoss.textContent = `${(-option.premium * option.quantity).toFixed(2)}`;
+                        breakEven.textContent = `${(option.strike + option.premium).toFixed(2)}`;
+                    } else {
+                        strategyDescription.innerHTML = '<p>Продажа call опциона. Стратегия для нейтрального или падающего рынка.</p><ul><li>Ограниченная прибыль (полученная премия)</li><li>Неограниченный риск</li></ul>';
+                        maxProfit.textContent = `${(option.premium * option.quantity).toFixed(2)}`;
+                        maxLoss.textContent = 'Неограниченный';
+                        breakEven.textContent = `${(option.strike + option.premium).toFixed(2)}`;
+                    }
+                } else {
+                    if (option.position === 'long') {
+                        strategyDescription.innerHTML = '<p>Покупка put опциона. Стратегия для падающего рынка.</p><ul><li>Высокая потенциальная прибыль (до страйк минус премия)</li><li>Ограниченный риск (максимальный убыток - уплаченная премия)</li></ul>';
+                        maxProfit.textContent = `${((option.strike - option.premium) * option.quantity).toFixed(2)}`;
+                        maxLoss.textContent = `${(-option.premium * option.quantity).toFixed(2)}`;
+                        breakEven.textContent = `${(option.strike - option.premium).toFixed(2)}`;
+                    } else {
+                        strategyDescription.innerHTML = '<p>Продажа put опциона. Стратегия для нейтрального или растущего рынка.</p><ul><li>Ограниченная прибыль (полученная премия)</li><li>Высокий риск (до страйк минус премия)</li></ul>';
+                        maxProfit.textContent = `${(option.premium * option.quantity).toFixed(2)}`;
+                        maxLoss.textContent = `${((-option.strike + option.premium) * option.quantity).toFixed(2)}`;
+                        breakEven.textContent = `${(option.strike - option.premium).toFixed(2)}`;
+                    }
+                }
+            } else {
+                // Для сложных стратегий рассчитываем реальные значения
+                strategyName.textContent = 'Сложная стратегия';
+                strategyDescription.innerHTML = `<p>Стратегия состоит из ${state.options.length} опционов.</p>`;
+                
+                // Рассчитываем максимальную прибыль, убыток и точки безубыточности
+                const analysis = analyzeComplexStrategy();
+                maxProfit.textContent = analysis.maxProfit !== Infinity ? analysis.maxProfit.toFixed(2) : 'Неограниченная';
+                maxLoss.textContent = analysis.maxLoss !== -Infinity ? analysis.maxLoss.toFixed(2) : 'Неограниченный';
+                breakEven.textContent = analysis.breakEvenPoints.length > 0 
+                    ? analysis.breakEvenPoints.map(p => p.toFixed(2)).join(', ') 
+                    : 'Нет точек';
+            }
+        }
+
+        // Анализ сложной стратегии
+        function analyzeComplexStrategy() {
+            const spotPrice = parseFloat(document.getElementById('spotPrice').value);
+            const minPrice = Math.max(0, spotPrice * 0.5);
+            const maxPrice = spotPrice * 1.5;
+            const step = (maxPrice - minPrice) / 1000;
+            
+            let maxProfit = -Infinity;
+            let maxLoss = Infinity;
+            const breakEvenPoints = [];
+            
+            // Анализируем payoff в разных точках
+            for (let price = minPrice; price <= maxPrice; price += step) {
+                let totalPayoff = 0;
+                
+                state.options.forEach(option => {
+                    let payoff = 0;
+                    
+                    if (option.type === 'call') {
+                        if (option.position === 'long') {
+                            payoff = (Math.max(price - option.strike, 0) - option.premium) * option.quantity;
+                        } else {
+                            payoff = (option.premium - Math.max(price - option.strike, 0)) * option.quantity;
+                        }
+                    } else {
+                        if (option.position === 'long') {
+                            payoff = (Math.max(option.strike - price, 0) - option.premium) * option.quantity;
+                        } else {
+                            payoff = (option.premium - Math.max(option.strike - price, 0)) * option.quantity;
+                        }
+                    }
+                    
+                    totalPayoff += payoff;
+                });
+                
+                // Обновляем максимальную прибыль и убыток
+                if (totalPayoff > maxProfit) maxProfit = totalPayoff;
+                if (totalPayoff < maxLoss) maxLoss = totalPayoff;
+                
+                // Проверяем точку безубыточности
+                if (Math.abs(totalPayoff) < 0.1) {
+                    // Проверяем, нет ли уже близкой точки
+                    const hasClosePoint = breakEvenPoints.some(point => Math.abs(point - price) < step * 2);
+                    if (!hasClosePoint) {
+                        breakEvenPoints.push(price);
+                    }
+                }
+            }
+            
+            return {
+                maxProfit,
+                maxLoss,
+                breakEvenPoints
+            };
+        }
+
+        // Переключение темы
+        function toggleTheme() {
+            state.currentTheme = state.currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-color-mode', state.currentTheme);
+            localStorage.setItem('theme', state.currentTheme);
+            updateToggleButtons();
+            updateChartTheme();
+        }
+
+        // Обновление темы графика
+        function updateChartTheme() {
+            if (!state.chart) return;
+            
+            const textColor = state.currentTheme === 'dark' ? '#c9d1d9' : '#24292e';
+            const gridColor = state.currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+            
+            state.chart.options.scales.x.ticks.color = textColor;
+            state.chart.options.scales.y.ticks.color = textColor;
+            state.chart.options.scales.x.grid.color = gridColor;
+            state.chart.options.scales.y.grid.color = gridColor;
+            state.chart.options.scales.x.title.color = textColor;
+            state.chart.options.scales.y.title.color = textColor;
+            state.chart.options.plugins.legend.labels.color = textColor;
+            state.chart.options.plugins.tooltip.backgroundColor = state.currentTheme === 'dark' ? '#161b22' : '#ffffff';
+            state.chart.options.plugins.tooltip.titleColor = textColor;
+            state.chart.options.plugins.tooltip.bodyColor = textColor;
+            
+            state.chart.update();
+        }
+
+        // Переключение языка
+        function toggleLanguage() {
+            state.currentLanguage = state.currentLanguage === 'ru' ? 'en' : 'ru';
+            localStorage.setItem('language', state.currentLanguage);
+            updateUI();
+            updateChartLabels();
+            updateChart();
+            updateOptionsList();
+            calculateGreeks();
+            updateStrategyInfo();
+        }
+
+        // Обновление меток графика
+        function updateChartLabels() {
+            if (!state.chart) return;
+            state.chart.options.scales.x.title.text = translations[state.currentLanguage].underlyingPrice;
+            state.chart.options.scales.y.title.text = translations[state.currentLanguage].profitLoss;
+            state.chart.update();
+        }
+
+        // Обновление интерфейса при смене языка
+        function updateUI() {
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[state.currentLanguage][key]) {
+                    element.textContent = translations[state.currentLanguage][key];
+                }
+            });
+            
+            updateToggleButtons();
+        }
+
+        // Экспорт в JSON
+        function exportToJson() {
+            const data = {
+                marketParams: {
+                    spotPrice: parseFloat(document.getElementById('spotPrice').value),
+                    volatility: parseFloat(document.getElementById('volatility').value),
+                    riskFreeRate: parseFloat(document.getElementById('riskFreeRate').value),
+                    timeToExpiration: parseFloat(document.getElementById('timeToExpiration').value),
+                    dividendYield: parseFloat(document.getElementById('dividendYield').value),
+                    pricingModel: document.getElementById('pricingModel').value,
+                    steps: parseInt(document.getElementById('steps').value)
+                },
+                options: state.options
+            };
+            
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'option-strategy.json';
+            a.click();
+            
+            URL.revokeObjectURL(url);
+        }
+
+        // Экспорт в PNG
+        function exportToPng() {
+            if (!state.chart) return;
+            
+            const chartCanvas = document.getElementById('payoffChart');
+            const image = chartCanvas.toDataURL('image/png');
+            
+            const a = document.createElement('a');
+            a.href = image;
+            a.download = 'payoff-chart.png';
+            a.click();
+        }
+
+        // Сохранение стратегий
+        function loadSavedStrategies() {
+            const saved = localStorage.getItem('savedStrategies');
+            if (saved) {
+                state.savedStrategies = JSON.parse(saved);
+            }
+        }
+
+        function saveStrategies() {
+            localStorage.setItem('savedStrategies', JSON.stringify(state.savedStrategies));
+        }
+
+        function openSaveModal() {
+            document.getElementById('strategyModalTitle').textContent = 'Сохранение стратегии';
+            document.getElementById('saveStrategyContent').style.display = 'block';
+            document.getElementById('loadStrategyContent').style.display = 'none';
+            document.getElementById('strategyModal').style.display = 'flex';
+        }
+
+        function openLoadModal() {
+            document.getElementById('strategyModalTitle').textContent = 'Загрузка стратегии';
+            document.getElementById('saveStrategyContent').style.display = 'none';
+            document.getElementById('loadStrategyContent').style.display = 'block';
+            
+            // Заполняем список сохраненных стратегий
+            const select = document.getElementById('savedStrategies');
+            select.innerHTML = '<option value="">-- Выберите --</option>';
+            
+            for (const name in state.savedStrategies) {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                select.appendChild(option);
+            }
+            
+            document.getElementById('strategyModal').style.display = 'flex';
+        }
+
+        function closeStrategyModal() {
+            document.getElementById('strategyModal').style.display = 'none';
+        }
+
+        function saveStrategy() {
+            const name = document.getElementById('strategyName').value.trim();
+            if (!name) {
+                alert('Введите название стратегии');
+                return;
+            }
+            
+            const data = {
+                marketParams: {
+                    spotPrice: parseFloat(document.getElementById('spotPrice').value),
+                    volatility: parseFloat(document.getElementById('volatility').value),
+                    riskFreeRate: parseFloat(document.getElementById('riskFreeRate').value),
+                    timeToExpiration: parseFloat(document.getElementById('timeToExpiration').value),
+                    dividendYield: parseFloat(document.getElementById('dividendYield').value),
+                    pricingModel: document.getElementById('pricingModel').value,
+                    steps: parseInt(document.getElementById('steps').value)
+                },
+                options: state.options
+            };
+            
+            state.savedStrategies[name] = data;
+            saveStrategies();
+            alert(`Стратегия "${name}" сохранена`);
+            closeStrategyModal();
+        }
+
+        function loadStrategy() {
+            const name = document.getElementById('savedStrategies').value;
+            if (!name) {
+                alert('Выберите стратегию для загрузки');
+                return;
+            }
+            
+            const data = state.savedStrategies[name];
+            if (!data) {
+                alert('Стратегия не найдена');
+                return;
+            }
+            
+            // Загружаем параметры рынка
+            document.getElementById('spotPrice').value = data.marketParams.spotPrice;
+            document.getElementById('volatility').value = data.marketParams.volatility;
+            document.getElementById('riskFreeRate').value = data.marketParams.riskFreeRate;
+            document.getElementById('timeToExpiration').value = data.marketParams.timeToExpiration;
+            document.getElementById('dividendYield').value = data.marketParams.dividendYield || 0;
+            document.getElementById('pricingModel').value = data.marketParams.pricingModel || 'black-scholes';
+            document.getElementById('steps').value = data.marketParams.steps || 100;
+            
+            // Загружаем опционы
+            state.options = data.options;
+            
+            // Обновляем интерфейс
+            calculatePremiums();
+            updateOptionsList();
+            updateChart();
+            calculateGreeks();
+            updateStrategyInfo();
+            showUpdateIndicator();
+            
+            alert(`Стратегия "${name}" загружена`);
+            closeStrategyModal();
+        }
+
+        function deleteStrategy() {
+            const name = document.getElementById('savedStrategies').value;
+            if (!name) {
+                alert('Выберите стратегию для удаления');
+                return;
+            }
+            
+            if (confirm(`Удалить стратегию "${name}"?`)) {
+                delete state.savedStrategies[name];
+                saveStrategies();
+                
+                // Обновляем список
+                openLoadModal();
+                
+                alert(`Стратегия "${name}" удалена`);
+            }
+        }
+    </script>
+</body>
+</html>
